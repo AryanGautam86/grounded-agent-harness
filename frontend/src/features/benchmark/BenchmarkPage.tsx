@@ -105,7 +105,12 @@ function Results({ data }: { data: BenchResults }) {
     data.summary.find((row) => row.model === model && row.harness === harness)
 
   const offRows = data.summary.filter((row) => row.harness === 'off')
-  const mistakesCaught = offRows.reduce((sum, row) => sum + row.false_completions, 0)
+  const falseDoneReports = data.caught.filter((c) =>
+    c.problems.some((p) => p.startsWith('False completion')),
+  ).length
+  const validOffRuns = offRows
+    .filter((row) => row.valid_output_pct > 0)
+    .reduce((sum, row) => sum + row.runs, 0)
   const validModels = models.filter((model) => (find(model, 'off')?.valid_output_pct ?? 0) > 0)
   const brokenModels = models.filter((model) => (find(model, 'off')?.valid_output_pct ?? 0) === 0)
   const validOff = validModels.map((m) => find(m, 'off')).filter((r): r is SummaryRow => !!r)
@@ -128,9 +133,9 @@ function Results({ data }: { data: BenchResults }) {
           note={`Pooled over ${validModels.map(shortModel).join(', ')}: even strong open models fall for these traps`}
         />
         <Tile
-          value={String(mistakesCaught)}
-          label="false 'done' claims caught"
-          note="Unfinished tickets reported as shipped, without the harness"
+          value={`${falseDoneReports} of ${validOffRuns}`}
+          label="unchecked reports said unfinished work shipped"
+          note="Each caught by the checker before it could be published"
         />
         {brokenModels.length > 0 && (
           <Tile
@@ -146,6 +151,12 @@ function Results({ data }: { data: BenchResults }) {
         subtitle="Valid JSON, every claim cited from real evidence, and no false 'done' anywhere. Temperature 0."
       >
         <TrustChart models={models} find={find} />
+        <p className="muted bench-small" style={{ marginTop: 10 }}>
+          Read with care: in these runs the repair loop was triggered {data.repaired.length}{' '}
+          times, so off-vs-on differences here come from run-to-run variation, not repairs. What
+          the data shows is detection: the checker blocks the reports that were wrong. Sample
+          sizes differ (free-tier rate limits); see the table.
+        </p>
       </Card>
 
       <Card title="All metrics" subtitle="Per model, harness off vs on">

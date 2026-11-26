@@ -95,7 +95,7 @@ export function Playground() {
     retry: 1,
   })
   const [scenarioId, setScenarioId] = useState<string>(FEATURED[0] ?? '')
-  const [model, setModel] = useState('openai/gpt-oss-120b')
+  const [model, setModel] = useState('qwen/qwen3.8-27b')
   const [harness, setHarness] = useState(true)
   const [result, setResult] = useState<RunResult | null>(null)
   const [running, setRunning] = useState(false)

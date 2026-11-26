@@ -55,6 +55,7 @@ class OpenAICompatClient:
         api_key: str,
         timeout: float = 120.0,
         max_rate_limit_waits: int = 8,
+        max_wait_seconds: float | None = None,
     ) -> None:
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/"),
@@ -62,6 +63,7 @@ class OpenAICompatClient:
             timeout=timeout,
         )
         self._max_waits = max_rate_limit_waits
+        self._max_wait_seconds = max_wait_seconds
 
     async def complete(
         self,
@@ -149,6 +151,9 @@ class OpenAICompatClient:
                 if attempt == self._max_waits:
                     raise RateLimitedError("LLM provider rate limit reached")
                 wait = self._retry_after(response, attempt)
+                if self._max_wait_seconds is not None and wait > self._max_wait_seconds:
+                    # e.g. a daily quota: waiting would only hang the caller.
+                    raise RateLimitedError("LLM provider rate limit reached")
                 logger.info("rate_limited", extra={"wait_seconds": wait})
                 await asyncio.sleep(wait)
                 continue

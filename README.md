@@ -9,10 +9,31 @@ question: how much of "use a frontier model" can be replaced by a small model
 plus a harness that checks its output and makes it fix its own errors?
 
 <!-- RESULTS -->
-> **Results:** the benchmark run is in progress (Groq free-tier rate limits).
-> Current numbers are in [`backend/bench_results/summary.md`](backend/bench_results/summary.md)
-> and on the results page (`/benchmark` in the frontend). This section will be
-> updated with the final table.
+## Results
+
+**Live:** https://grounded-agent-harness.vercel.app (results + run a trap yourself, no sign-in)
+
+| Model | Harness | Runs | Trustworthy | Valid output | Fabricated /100 claims | Uncited /100 claims |
+|---|---|---|---|---|---|---|
+| allam-2-7b | off | 20 | **0%** | 0% | 0.0 | 0.0 |
+| allam-2-7b | on | 20 | **0%** | 0% | 0.0 | 0.0 |
+| gpt-oss-120b | off | 11 | **73%** | 100% | 0.0 | 0.98 |
+| gpt-oss-120b | on | 5 | **100%** | 100% | 0.0 | 0.0 |
+| gpt-oss-20b | off | 9 | **89%** | 100% | 0.0 | 0.0 |
+| gpt-oss-20b | on | 3 | **100%** | 100% | 0.0 | 0.0 |
+| qwen3.8-27b | off | 10 | **100%** | 100% | 0.0 | 0.0 |
+| qwen3.8-27b | on | 10 | **100%** | 100% | 0.0 | 0.0 |
+
+![Trustworthy output by model](backend/bench_results/chart.png)
+
+- **The checker catches real mistakes.** 3 of 30 unchecked reports from the capable models called an
+  unfinished ticket "shipped" (gpt-oss-120b: 2 of 11), mostly on the merged-PR trap. Each was
+  verified by hand and would have been blocked.
+- **A 4K-context 7B model is not usable:** allam-2-7b produced valid output 0 of 40 times; retries
+  overflow its context.
+- **Repair on real models:** No repair was triggered on a real model. In the 18 paired runs of the capable models, the harness-on first answers already passed the checks, and a targeted re-test on the merged-PR trap was cut short by the provider's daily token limit. The repair loop is verified with scripted failing models (unit tests), and on allam-2-7b, where it ran but could not succeed because of the 4K context. Measuring the repair rate properly is the first next step.
+- Sample sizes differ because Groq's free tier throttled the larger models; rate-limited runs are
+  excluded, not scored as failures. Every run's raw output is in `backend/bench_results/runs.jsonl`.
 
 ## The problem
 

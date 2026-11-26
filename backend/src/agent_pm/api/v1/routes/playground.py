@@ -21,11 +21,12 @@ from agent_pm.agents.registry import get_task
 from agent_pm.bench.run import BenchRegistry, _context, _dotenv
 from agent_pm.bench.scenarios import Scenario, all_scenarios
 from agent_pm.harness.repair import HarnessLLM, run_task
+from agent_pm.core.errors import RateLimitedError
 from agent_pm.integrations.llm.openai_compat import OpenAICompatClient
 
 router = APIRouter(prefix="/playground", tags=["playground"])
 
-MODELS = ["openai/gpt-oss-20b", "qwen/qwen3.8-27b", "openai/gpt-oss-120b", "allam-2-7b"]
+MODELS = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b", "allam-2-7b"]
 GROQ_URL = "https://api.groq.com/openai/v1"
 PER_IP_PER_HOUR = 8
 GLOBAL_PER_HOUR = 60
@@ -116,7 +117,9 @@ async def run(body: RunRequest, request: Request) -> dict[str, Any]:
     _check_rate(ip)
 
     async with _lock:
-        client = OpenAICompatClient(base_url=GROQ_URL, api_key=key, max_rate_limit_waits=2)
+        client = OpenAICompatClient(
+            base_url=GROQ_URL, api_key=key, max_rate_limit_waits=2, max_wait_seconds=20
+        )
         llm = HarnessLLM(client, repair=body.harness)
         registry = BenchRegistry(scenario, llm, body.model)
         started = time.monotonic()
@@ -125,6 +128,12 @@ async def run(body: RunRequest, request: Request) -> dict[str, Any]:
                 run_task(get_task(scenario.task_name), _context(registry, scenario), llm),
                 timeout=150,
             )
+        except RateLimitedError as exc:
+            raise HTTPException(
+                429,
+                f"{body.model} has used its free daily quota on this demo server. "
+                "Please try qwen3.8-27b, or this model again later.",
+            ) from exc
         except TimeoutError as exc:
             raise HTTPException(504, "The model took too long. Try a different model.") from exc
         except Exception as exc:
