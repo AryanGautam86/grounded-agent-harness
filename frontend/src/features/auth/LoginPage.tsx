@@ -69,7 +69,7 @@ export function LoginPage() {
   }, [code, stage, busy])
 
   if (status === 'authenticated') {
-    return <Navigate to="/" replace />
+    return <Navigate to="/dashboard" replace />
   }
 
   // The code was accepted but the app has not finished loading. Anything wrong

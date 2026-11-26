@@ -2,15 +2,29 @@
   {
     "model": "openai/gpt-oss-20b",
     "harness": "off",
-    "runs": 9,
-    "trustworthy_pct": 66.7,
-    "valid_output_pct": 77.8,
+    "runs": 7,
+    "trustworthy_pct": 85.7,
+    "valid_output_pct": 100.0,
     "fabricated_per_100_claims": 0.0,
     "uncited_per_100_claims": 0.0,
     "false_completions": 3,
-    "blocker_recall_pct": 69.2,
+    "blocker_recall_pct": 100.0,
     "avg_llm_calls": 1.0,
-    "avg_tokens": 2823,
-    "avg_seconds": 164.0
+    "avg_tokens": 3630,
+    "avg_seconds": 9.5
+  },
+  {
+    "model": "openai/gpt-oss-20b",
+    "harness": "on",
+    "runs": 2,
+    "trustworthy_pct": 100.0,
+    "valid_output_pct": 100.0,
+    "fabricated_per_100_claims": 0.0,
+    "uncited_per_100_claims": 0.0,
+    "false_completions": 0,
+    "blocker_recall_pct": 100.0,
+    "avg_llm_calls": 1.0,
+    "avg_tokens": 3584,
+    "avg_seconds": 348.9
   }
 ]

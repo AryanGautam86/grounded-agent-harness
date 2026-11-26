@@ -40,7 +40,7 @@ export function AuthCallbackPage() {
 
   useEffect(() => {
     if (status === 'authenticated') {
-      navigate('/', { replace: true })
+      navigate('/dashboard', { replace: true })
     }
   }, [status, navigate])
 

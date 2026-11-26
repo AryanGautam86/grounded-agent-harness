@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/useAuth'
 import { useSelectedEngagement } from '@/hooks/useEngagements'
 
 const NAV = [
-  { to: '/', label: 'Dashboard', end: true },
+  { to: '/dashboard', label: 'Dashboard', end: true },
   { to: '/standups', label: 'Standups', end: false },
   { to: '/action-items', label: 'Tasks', end: false },
   { to: '/reports', label: 'Reports', end: false },

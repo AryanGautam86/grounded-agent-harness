@@ -15,6 +15,7 @@ from agent_pm.api.v1.routes import (
     engagements,
     events,
     health,
+    playground,
     raid,
     reports,
     standups,
@@ -32,5 +33,6 @@ api_router.include_router(approvals.router)
 api_router.include_router(reports.router)
 api_router.include_router(agent.router)
 api_router.include_router(events.router)
+api_router.include_router(playground.router)
 
 __all__ = ["api_router"]

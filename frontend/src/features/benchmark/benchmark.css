@@ -327,3 +327,86 @@
 .bench-table .badge {
   text-transform: none;
 }
+
+/* live playground */
+
+.pg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.pg-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pg-controls select {
+  min-width: 220px;
+  padding: 7px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.pg-toggle {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 8px !important;
+  padding-bottom: 8px;
+}
+
+.pg-evidence {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.pg-evidence summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.pg-trap td {
+  background: var(--warning-soft);
+}
+
+.pg-error {
+  color: var(--danger);
+  margin: 12px 0 0;
+}
+
+.pg-result {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pg-round {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+
+.pg-problems {
+  margin: 6px 0;
+  padding-left: 18px;
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.pg-summary {
+  font-size: 13px;
+  border-top: 1px dashed var(--border);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+.pg-toggle span {
+  white-space: nowrap;
+}

@@ -115,7 +115,7 @@ describe('application mount', () => {
       return []
     })
 
-    await renderApp()
+    await renderApp('/dashboard')
 
     await waitFor(() => {
       expect(screen.getByText('Delivery Steward')).toBeInTheDocument()

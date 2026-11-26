@@ -76,6 +76,8 @@ def build(results_dir: Path) -> dict[str, Any]:
         for line in (results_dir / "runs.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    # Provider throttling is not a model result; those runs are not scored.
+    rows = [row for row in rows if not str(row.get("error") or "").startswith("RateLimitedError")]
     summary = json.loads((results_dir / "summary.json").read_text(encoding="utf-8"))
     scenarios = {s.id: s for s in all_scenarios(20)}
 

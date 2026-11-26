@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 
+import { Playground } from './Playground'
 import './benchmark.css'
 import type { BenchResults, SummaryRow } from './types'
 
@@ -65,7 +65,6 @@ export function BenchmarkPage() {
           <a href={REPO_URL} target="_blank" rel="noreferrer">
             Code on GitHub
           </a>
-          <Link to="/">Open the agent app</Link>
         </nav>
       </header>
 
@@ -81,6 +80,8 @@ export function BenchmarkPage() {
             retry.
           </p>
         </section>
+
+        <Playground />
 
         {isLoading && <Spinner label="Loading results" />}
         {error && (

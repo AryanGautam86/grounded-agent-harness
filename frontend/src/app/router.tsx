@@ -20,7 +20,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
-  // Public: the results are meant to be read without an account.
+  // Public, no sign-in: the landing page is the results and live harness.
+  { path: '/', element: <BenchmarkPage /> },
   { path: '/benchmark', element: <BenchmarkPage /> },
   {
     element: <ProtectedRoute />,
@@ -28,7 +29,7 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
-          { index: true, element: <DashboardPage /> },
+          { path: 'dashboard', element: <DashboardPage /> },
           { path: 'standups', element: <StandupsPage /> },
           { path: 'action-items', element: <ActionItemsPage /> },
           { path: 'reports', element: <ReportsPage /> },

@@ -273,6 +273,8 @@ class RunTrace:
     grounding_feedback: list[str] = field(default_factory=list)
     final_error: str | None = None
     problems: Problems | None = None
+    history: list[dict[str, Any]] = field(default_factory=list)
+    """One entry per round: what the model wrote and what the checker said."""
 
 
 async def run_task(
@@ -295,11 +297,25 @@ async def run_task(
             result = await task.reason(ctx, evidence)
         except StructuredOutputError as exc:
             trace.final_error = f"{exc.kind}: {exc.message}"
+            trace.history.append({
+                "round": round_no + 1, "summary": "", "claims": [], "passed": False,
+                "problems": [f"Unusable output ({exc.kind}): {exc.message}"],
+            })
             result = None
             break
 
         problems = check_result(result, evidence)
         trace.problems = problems
+        trace.history.append({
+            "round": round_no + 1,
+            "summary": result.summary_markdown,
+            "claims": [
+                {"text": c.text, "citations": [f"{x.kind}:{x.ref}" for x in c.citations]}
+                for c in result.claims
+            ],
+            "passed": problems.ok,
+            "problems": problems.describe().splitlines(),
+        })
         if problems.ok or round_no == rounds - 1:
             break
 
