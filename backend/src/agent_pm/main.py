@@ -7,11 +7,13 @@ Entry point for Render:
 
 from __future__ import annotations
 
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from agent_pm.api.error_handlers import register_error_handlers
 from agent_pm.api.middleware import register_middleware
@@ -96,10 +98,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
-    @app.get("/", include_in_schema=False)
-    async def root() -> dict[str, str]:
+    @app.get("/", include_in_schema=False, response_model=None)
+    async def root() -> dict[str, str] | RedirectResponse:
+        # Someone opening the API's address in a browser wants the app, not JSON.
+        frontend = os.environ.get("FRONTEND_URL")
+        if frontend:
+            return RedirectResponse(frontend, status_code=307)
         return {
-            "service": "agent-pm",
+            "service": "grounded-agent-harness",
             "version": "0.1.0",
             "health": f"{settings.api_v1_prefix}/health/ready",
         }
