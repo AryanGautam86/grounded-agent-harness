@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from 'react-router-dom'
 
 import { AppShell } from '@/components/layout/AppShell'
 import { ActionItemsPage } from '@/features/action_items/ActionItemsPage'
+import { BenchmarkPage } from '@/features/benchmark/BenchmarkPage'
 import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
@@ -19,6 +20,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   { path: '/auth/callback', element: <AuthCallbackPage /> },
+  // Public: the results are meant to be read without an account.
+  { path: '/benchmark', element: <BenchmarkPage /> },
   {
     element: <ProtectedRoute />,
     children: [

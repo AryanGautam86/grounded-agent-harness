@@ -10,6 +10,7 @@ const NAV = [
   { to: '/action-items', label: 'Tasks', end: false },
   { to: '/reports', label: 'Reports', end: false },
   { to: '/team', label: 'Team', end: false },
+  { to: '/benchmark', label: 'Benchmark', end: false },
 ]
 
 export function AppShell() {

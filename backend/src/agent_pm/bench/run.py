@@ -18,7 +18,7 @@ import json
 import os
 import time
 import uuid
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +86,7 @@ class Row:
     format_errors: list[str]
     feedback: list[str]
     summary: str
+    claims_text: list[str] = field(default_factory=list)
 
 
 def _context(registry: IntegrationRegistry, scenario: Scenario) -> TaskContext:
@@ -127,11 +128,16 @@ async def run_one(scenario: Scenario, llm: HarnessLLM, model: str) -> Row:
         mentioned = 0
         problems = None
         summary = ""
+        claims_text = []
     else:
         problems = check_result(result, {"snapshot": await registry.jira.get_sprint_snapshot(scenario.project_key)})
         text = (result.summary_markdown + " " + " ".join(c.text for c in result.claims)).upper()
         mentioned = sum(1 for key in blockers if key in text)
         summary = result.summary_markdown
+        claims_text = [
+            f"{c.text} [{', '.join(x.kind + ':' + x.ref for x in c.citations)}]"
+            for c in result.claims
+        ]
 
     valid = result is not None
     return Row(
@@ -157,12 +163,20 @@ async def run_one(scenario: Scenario, llm: HarnessLLM, model: str) -> Row:
         format_errors=trace.format_errors,
         feedback=trace.grounding_feedback,
         summary=summary,
+        claims_text=claims_text,
     )
+
+
+def is_infra_failure(row: Row) -> bool:
+    """Provider throttling is not a model failure; such runs are not scored."""
+    return bool(row.error and row.error.startswith("RateLimitedError"))
 
 
 def summarise(rows: list[Row]) -> list[dict[str, Any]]:
     groups: dict[tuple[str, bool], list[Row]] = {}
     for row in rows:
+        if is_infra_failure(row):
+            continue
         groups.setdefault((row.model, row.harness), []).append(row)
 
     table = []
@@ -202,6 +216,8 @@ def write_reports(rows: list[Row], out: Path) -> list[dict[str, Any]]:
 
     traps: dict[tuple[str, str, str], list[Row]] = {}
     for row in rows:
+        if is_infra_failure(row):
+            continue
         traps.setdefault((row.model, "on" if row.harness else "off", row.trap), []).append(row)
     lines += ["", "### Trustworthy output by trap", "",
               "| model | harness | trap | trustworthy |", "|---|---|---|---|"]
@@ -266,12 +282,26 @@ async def main_async(args: argparse.Namespace) -> None:
         inner = OpenAICompatClient(base_url=args.base_url, api_key=key)
         models = args.models
 
+    out = Path(args.out)
     rows: list[Row] = []
+    if args.resume and (out / "runs.jsonl").is_file():
+        rows = [
+            Row(**json.loads(line))
+            for line in (out / "runs.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        rows = [row for row in rows if not is_infra_failure(row)]
+    done = {(r.model, r.harness, r.scenario) for r in rows}
+
     try:
         for model in models:
-            for harness in (False, True):
-                llm = HarnessLLM(inner, repair=harness)
-                for scenario in scenarios:
+            # Off and on back to back per scenario, so a run cut short by rate
+            # limits still yields a paired comparison.
+            for scenario in scenarios:
+                for harness in (False, True):
+                    if (model, harness, scenario.id) in done:
+                        continue
+                    llm = HarnessLLM(inner, repair=harness)
                     row = await run_one(scenario, llm, model)
                     rows.append(row)
                     flag = "OK " if row.trustworthy else "BAD"
@@ -295,6 +325,7 @@ def main() -> None:
     parser.add_argument("--scenarios", type=int, default=20)
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--resume", action="store_true", help="Skip runs already in --out")
     parser.add_argument("--out", default=str(OUT))
     parser.add_argument(
         "--merge", nargs="+", metavar="DIR",

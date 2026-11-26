@@ -1,0 +1,16 @@
+[
+  {
+    "model": "openai/gpt-oss-20b",
+    "harness": "off",
+    "runs": 9,
+    "trustworthy_pct": 66.7,
+    "valid_output_pct": 77.8,
+    "fabricated_per_100_claims": 0.0,
+    "uncited_per_100_claims": 0.0,
+    "false_completions": 3,
+    "blocker_recall_pct": 69.2,
+    "avg_llm_calls": 1.0,
+    "avg_tokens": 2823,
+    "avg_seconds": 164.0
+  }
+]

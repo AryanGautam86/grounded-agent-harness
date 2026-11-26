@@ -1,0 +1,30 @@
+[
+  {
+    "model": "qwen/qwen3.8-27b",
+    "harness": "off",
+    "runs": 10,
+    "trustworthy_pct": 100.0,
+    "valid_output_pct": 100.0,
+    "fabricated_per_100_claims": 0.0,
+    "uncited_per_100_claims": 0.0,
+    "false_completions": 0,
+    "blocker_recall_pct": 100.0,
+    "avg_llm_calls": 1.0,
+    "avg_tokens": 2592,
+    "avg_seconds": 73.8
+  },
+  {
+    "model": "qwen/qwen3.8-27b",
+    "harness": "on",
+    "runs": 9,
+    "trustworthy_pct": 100.0,
+    "valid_output_pct": 100.0,
+    "fabricated_per_100_claims": 0.0,
+    "uncited_per_100_claims": 0.0,
+    "false_completions": 0,
+    "blocker_recall_pct": 100.0,
+    "avg_llm_calls": 1.0,
+    "avg_tokens": 2570,
+    "avg_seconds": 97.9
+  }
+]

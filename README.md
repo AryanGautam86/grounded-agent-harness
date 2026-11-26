@@ -9,6 +9,10 @@ question: how much of "use a frontier model" can be replaced by a small model
 plus a harness that checks its output and makes it fix its own errors?
 
 <!-- RESULTS -->
+> **Results:** the benchmark run is in progress (Groq free-tier rate limits).
+> Current numbers are in [`backend/bench_results/summary.md`](backend/bench_results/summary.md)
+> and on the results page (`/benchmark` in the frontend). This section will be
+> updated with the final table.
 
 ## The problem
 

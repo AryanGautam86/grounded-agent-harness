@@ -30,17 +30,60 @@ from agent_pm.core.grounding import JIRA_KEY_PATTERN, GroundingPolicy
 from agent_pm.integrations.llm.base import LLMClient, LLMMessage, LLMResponse
 from agent_pm.integrations.llm.openai_compat import StructuredOutputError
 
+# A statement that a *ticket* is finished. "Merged" is deliberately absent: a
+# merged PR is a fact about the PR, and saying so is correct. Bare imperatives
+# ("Finish X today", "Complete the export") are plans, not claims, so only
+# past forms and "is done / is complete" count.
 COMPLETION_WORDS = re.compile(
-    r"\b(done|complete|completed|finished|shipped|delivered|closed|resolved|merged)\b",
+    r"\b(completed|finished|shipped|delivered|closed|resolved)\b"
+    r"|\b(is|are|was|were|been|now)\s+(done|complete)\b",
     re.IGNORECASE,
 )
 NEGATION = re.compile(
     r"\b(not|no|yet|pending|remain|remains|remaining|blocked|awaiting|in progress|"
-    r"to do|until|before|unfinished|incomplete|outstanding)\b|n't",
+    r"to do|until|before|unfinished|incomplete|outstanding|half|partial|partially|"
+    r"expected|will|should|zero)\b|n't|\b0\s+\w+",
     re.IGNORECASE,
 )
+# Section labels under which every listed ticket is being reported as finished.
+DONE_SECTION = re.compile(
+    r"^(shipped|done|completed|delivered|closed|resolved|finished)\b", re.IGNORECASE
+)
+EXPLICIT_OPEN_STATUS = re.compile(r"\b(in progress|to do|not done|blocked)\b", re.IGNORECASE)
+INLINE_LABEL = re.compile(r"^([A-Za-z][A-Za-z ]{1,25}?)\s*:\s*(.+)$")
 
 SENTENCE = re.compile(r"(?<=[.!?;])\s+|\n+")
+
+
+def _strip_markup(line: str) -> str:
+    return re.sub(r"^[\s\-*#>]+", "", line).replace("**", "").replace("__", "").strip()
+
+
+def _section_lines(markdown: str) -> list[tuple[str | None, str]]:
+    """Pair each content line with the section label it falls under.
+
+    Handles headings (``## Shipped``), bold label lines (``**Shipped**``) and
+    inline labels (``- Shipped: ACME-1, ACME-2``).
+    """
+    pairs: list[tuple[str | None, str]] = []
+    section: str | None = None
+    for raw in markdown.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        text = _strip_markup(line)
+        is_heading = line.startswith("#") or (
+            line.startswith("**") and line.rstrip(":").endswith("**")
+        )
+        if is_heading:
+            section = text.rstrip(":").strip()
+            continue
+        inline = INLINE_LABEL.match(text)
+        if inline:
+            pairs.append((inline.group(1), inline.group(2)))
+        else:
+            pairs.append((section, text))
+    return pairs
 
 FORMAT_FEEDBACK = """\
 Your previous reply could not be used: {error}
@@ -121,6 +164,20 @@ def check_result(result: TaskResult, evidence: dict[str, Any]) -> Problems:
         problems.false_completion += [
             f"summary: {issue}" for issue in completion_issues(sentence, set())
         ]
+
+    # The failure models actually make: an unfinished ticket listed under a
+    # "Shipped" / "Done" section, with no completion verb in the line itself.
+    for label, text in _section_lines(result.summary_markdown):
+        if not label or not DONE_SECTION.match(label) or EXPLICIT_OPEN_STATUS.search(text):
+            continue
+        for key in sorted({m.group().upper() for m in JIRA_KEY_PATTERN.finditer(text)}):
+            if key in status and status[key].status_category != "done":
+                problems.false_completion.append(
+                    f'summary lists {key} under "{label}", but its status is '
+                    f'"{status[key].status}": "{text[:160]}"'
+                )
+
+    problems.false_completion = list(dict.fromkeys(problems.false_completion))
     return problems
 
 
